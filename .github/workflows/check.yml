@@ -21,11 +21,6 @@ jobs:
       - run: python3 tools/check.py
       - run: ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
       - run: python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/build-tools/34.0.0/aapt"
-      - run: |
-          python -m venv /tmp/teread-secrets
-          /tmp/teread-secrets/bin/pip install detect-secrets==1.5.0
-          /tmp/teread-secrets/bin/detect-secrets scan > /tmp/teread-secrets.json
-          python3 -c 'import json; from pathlib import Path; raise SystemExit(bool(json.loads(Path("/tmp/teread-secrets.json").read_text())["results"]))'
 
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch'
@@ -34,9 +29,21 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+  secret-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python -m venv /tmp/teread-secrets
+          /tmp/teread-secrets/bin/pip install detect-secrets==1.5.0
+          /tmp/teread-secrets/bin/detect-secrets scan > /tmp/teread-secrets.json
+          python3 tools/secret_report.py /tmp/teread-secrets.json
+
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: android
+    needs: [android, secret-scan]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
