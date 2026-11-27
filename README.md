@@ -2,15 +2,20 @@
 
 <h1 align="center">TEread</h1>
 
-<p align="center">Offline text, QR and barcode scanning for Android.</p>
+<p align="center">Offline text, QR and barcode scanning for Android, Linux and Windows.</p>
 
 <p align="center">
   <a href="https://github.com/aronyok-io/teread/releases/latest"><strong>Download for Android</strong></a>
+  · <a href="desktop/README.md">Linux and Windows</a>
   · <a href="#build-from-source">Build from source</a>
   · <a href="docs/architecture.md">Architecture</a>
 </p>
 
-## Install
+## Desktop
+
+The desktop app supports file import, drag and drop, screenshot paste, webcam capture, rotation, OCR overlays, and partial text copy and export. Get the [desktop preview](https://github.com/aronyok-io/teread/releases/tag/v0.3.0-desktop) and see [desktop setup](desktop/README.md) for runtime requirements.
+
+## Install on Android
 
 Download the APK from [Releases](https://github.com/aronyok-io/teread/releases), open it on a phone running Android 9 or later, and follow the install prompt. The app requests camera access when you enable live scanning. You can import an image without granting camera access.
 
@@ -44,4 +49,4 @@ The first build downloads Gradle, dependencies, and any missing models. The buil
 
 [Report an issue](https://github.com/aronyok-io/teread/issues/new) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY.md)
 
-The project license is pending. Third-party components retain their upstream licenses.
+TEread is available under the [MIT license](LICENSE). Third-party components retain their upstream licenses.

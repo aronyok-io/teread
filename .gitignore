@@ -9,3 +9,9 @@ models/*.traineddata
 *.apk
 *.aab
 __pycache__/
+desktop/tessdata/
+desktop/models.tsv
+desktop/teread_icon.png
+desktop/*.spec
+desktop/dist/
+.venv/

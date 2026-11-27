@@ -2,14 +2,12 @@ name: Android checks
 on:
   push:
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   android:
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -30,34 +28,6 @@ jobs:
         with:
           persist-credentials: false
       - run: sh tools/scan-source.sh
-
-  release:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: secret-scan
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - run: |
-          python3 tools/check.py
-          ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
-          python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/build-tools/34.0.0/aapt"
-      - run: |
-          cp app/build/outputs/apk/debug/app-debug.apk TEread-0.2.0-android.apk
-          sha256sum TEread-0.2.0-android.apk > SHA256SUMS
-          gh release create v0.2.0 TEread-0.2.0-android.apk SHA256SUMS \
-            --target "$GITHUB_SHA" --title 'TEread 0.2.0' \
-            --notes 'Preview build for Android 9 and later. Includes precise text selection, a refreshed scan interface, and 12 offline OCR models. To replace a local build signed with a different key, uninstall it before installing this APK.'
-        env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
 
   dependency-review:
     if: github.event_name == 'pull_request'
