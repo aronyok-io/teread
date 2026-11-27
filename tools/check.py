@@ -1,12 +1,10 @@
 import re
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "app/src/main/assets"
-ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
 def check_source():
@@ -34,11 +32,10 @@ def check_source():
             raise SystemExit(f"Trailing whitespace: {path.relative_to(ROOT)}")
 
 
-def check_apk(apk, apkanalyzer):
-    xml = subprocess.check_output([apkanalyzer, "manifest", "print", apk], text=True)
-    root = ET.fromstring(xml)
+def check_apk(apk, aapt):
+    permissions = subprocess.check_output([aapt, "dump", "permissions", apk], text=True)
     allowed = {"android.permission.CAMERA", "org.teread.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
-    found = {node.get(ANDROID + "name") for node in root if node.tag.startswith("uses-permission")}
+    found = set(re.findall(r"^uses-permission[^:]*: name='([^']+)'", permissions, re.M))
     if "android.permission.CAMERA" not in found or found - allowed:
         raise SystemExit(f"Unexpected APK permissions: {sorted(found)}")
 

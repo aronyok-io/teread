@@ -2,6 +2,7 @@ name: Android checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,19 +14,45 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: python3 tools/check.py
       - run: ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
-      - run: python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+      - run: python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/build-tools/34.0.0/aapt"
       - run: |
           python -m venv /tmp/teread-secrets
           /tmp/teread-secrets/bin/pip install detect-secrets==1.5.0
           /tmp/teread-secrets/bin/detect-secrets scan > /tmp/teread-secrets.json
           python3 -c 'import json; from pathlib import Path; raise SystemExit(bool(json.loads(Path("/tmp/teread-secrets.json").read_text())["results"]))'
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: teread-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: teread-apk
+      - run: |
+          mv app-debug.apk TEread-0.2.0-android.apk
+          sha256sum TEread-0.2.0-android.apk > SHA256SUMS
+          gh release create v0.2.0 TEread-0.2.0-android.apk SHA256SUMS \
+            --target "$GITHUB_SHA" --title 'TEread 0.2.0' \
+            --notes 'Preview build for Android 9 and later. Includes precise text selection, a refreshed scan interface, and 12 offline OCR models. To replace a local build signed with a different key, uninstall it before installing this APK.'
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
 
   dependency-review:
     if: github.event_name == 'pull_request'
