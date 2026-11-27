@@ -29,11 +29,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: |
-          python -m venv /tmp/teread-secrets
-          /tmp/teread-secrets/bin/pip install detect-secrets==1.5.0
-          /tmp/teread-secrets/bin/detect-secrets scan > /tmp/teread-secrets.json
-          python3 tools/secret_report.py /tmp/teread-secrets.json
+      - run: sh tools/scan-source.sh
 
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -61,7 +57,7 @@ jobs:
             --notes 'Preview build for Android 9 and later. Includes precise text selection, a refreshed scan interface, and 12 offline OCR models. To replace a local build signed with a different key, uninstall it before installing this APK.'
         env:
           GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }} # pragma: allowlist secret
+          GH_TOKEN: ${{ github.token }}
 
   dependency-review:
     if: github.event_name == 'pull_request'
