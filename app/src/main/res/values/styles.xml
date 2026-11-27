@@ -1,0 +1,8 @@
+<resources>
+    <color name="launcher_background">#101717</color>
+    <string name="app_name">TEread</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101717</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

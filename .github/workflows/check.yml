@@ -1,0 +1,36 @@
+name: Android checks
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: python3 tools/check.py
+      - run: ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
+      - run: python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+      - run: |
+          python -m venv /tmp/teread-secrets
+          /tmp/teread-secrets/bin/pip install detect-secrets==1.5.0
+          /tmp/teread-secrets/bin/detect-secrets scan > /tmp/teread-secrets.json
+          python3 -c 'import json; from pathlib import Path; raise SystemExit(bool(json.loads(Path("/tmp/teread-secrets.json").read_text())["results"]))'
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
