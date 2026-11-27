@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   android:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -21,13 +22,6 @@ jobs:
       - run: python3 tools/check.py
       - run: ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
       - run: python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/build-tools/34.0.0/aapt"
-
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
-        with:
-          name: teread-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
 
   secret-scan:
     runs-on: ubuntu-24.04
@@ -43,16 +37,24 @@ jobs:
 
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: [android, secret-scan]
+    needs: secret-scan
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          name: teread-apk
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
       - run: |
-          mv app-debug.apk TEread-0.2.0-android.apk
+          python3 tools/check.py
+          ./gradlew --no-daemon :core:test :app:lintDebug :app:assembleDebug
+          python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk "$ANDROID_HOME/build-tools/34.0.0/aapt"
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk TEread-0.2.0-android.apk
           sha256sum TEread-0.2.0-android.apk > SHA256SUMS
           gh release create v0.2.0 TEread-0.2.0-android.apk SHA256SUMS \
             --target "$GITHUB_SHA" --title 'TEread 0.2.0' \
