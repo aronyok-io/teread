@@ -2,7 +2,8 @@ $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 python desktop/prepare.py
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-python -m PyInstaller --noconfirm --clean --onedir --windowed --name TEread --icon desktop/teread_icon.png --distpath desktop/dist --workpath desktop/build --specpath desktop desktop/teread.py
+$icon = (Resolve-Path "desktop/teread_icon.png").Path
+python -m PyInstaller --noconfirm --clean --onedir --windowed --name TEread --icon $icon --distpath desktop/dist --workpath desktop/build --specpath desktop desktop/teread.py
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $package = "desktop/dist/TEread"

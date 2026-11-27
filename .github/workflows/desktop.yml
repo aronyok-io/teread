@@ -1,13 +1,19 @@
 name: Desktop preview
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Desktop packages to publish
+        type: choice
+        options: [Both, Windows]
+        default: Both
 
 permissions:
   contents: read
 
 jobs:
   linux:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.platform == 'Both'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -35,6 +41,7 @@ jobs:
 
   windows:
     needs: linux
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.linux.result == 'success' || inputs.platform == 'Windows') }}
     runs-on: windows-2025
     permissions:
       contents: write
