@@ -1,6 +1,6 @@
 # Architecture
 
-The JVM core defines image-space boxes, words, line and paragraph IDs, selection, and transcription. Android handles camera lifecycle, content URIs, image decoding, editing, presentation, and export. The Android recognition adapter uses Tesseract and ZXing. A JVM or native desktop adapter can return the same recognition types.
+The JVM core defines image-space boxes, words, line and paragraph IDs, selection, and transcription. Android handles camera lifecycle, content URIs, image decoding, editing, presentation, and export. The Android recognition adapter uses Tesseract and ZXing. The desktop app invokes Tesseract 5 for OCR and uses ZXing-C++ for barcodes. It consumes word boxes and confidence from the Tesseract TSV renderer, validates them against the decoded image, and displays them in a Qt graphics scene. The desktop and Android builds share the same model manifest and language packs.
 
 Tesseract's iterator determines reading order and reports confidence per word. Recognition uses one selected language at a time. Word, line, and paragraph extraction is based on the iterator and inserts separators between its tokens. Accuracy on mixed scripts, vertical text, low-light images, and complex layouts has not been measured.
 

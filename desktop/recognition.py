@@ -66,15 +66,20 @@ def scan(png, width, height, language, models):
         raise ValueError("Unknown recognition language.")
     if not (models / f"{language}.traineddata").is_file():
         raise RuntimeError("Language data is missing. Extract the complete TEread package.")
-    try:
-        result = subprocess.run(
-            [executable(), "stdin", "stdout", "--tessdata-dir", str(models), "-l", language, "--psm", "3", "tsv"],
-            input=png, capture_output=True, timeout=30, check=True,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-    except subprocess.TimeoutExpired as error:
-        raise RuntimeError("Recognition timed out. Try a smaller image.") from error
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise RuntimeError("Tesseract could not read the image or language model.") from error
+    command = [executable(), "stdin", "stdout", "--tessdata-dir", str(models), "-l", language]
     separator = "" if language in {"chi_sim", "chi_tra", "jpn"} else " "
-    return parse_tsv(result.stdout.decode("utf-8", errors="replace"), width, height, separator)
+    for mode in ("3", "11"):
+        try:
+            result = subprocess.run(
+                [*command, "--psm", mode, "-c", "tessedit_create_tsv=1"],
+                input=png, capture_output=True, timeout=15, check=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError("Recognition timed out. Try a smaller image.") from error
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise RuntimeError("Tesseract could not read the image or language model.") from error
+        text, words = parse_tsv(result.stdout.decode("utf-8", errors="replace"), width, height, separator)
+        if words:
+            return text, words
+    return "", []
